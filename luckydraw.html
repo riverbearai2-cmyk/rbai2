@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>同事放假抽籤表格</title>
+    <style>
+        /* 全局設定：讓字體好讀，背景柔和 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* 主容器：置中、卡片式設計 */
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 600px; /* 電腦版最大寬度 */
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 1.5rem;
+        }
+
+        /* 表單區域 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px; /* 防止 iOS 自動縮放 */
+            box-sizing: border-box;
+            background-color: #fafafa;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #4A90E2;
+            background-color: #fff;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+            line-height: 1.5;
+        }
+
+        /* 按鈕區域 */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:active {
+            opacity: 0.8;
+        }
+
+        .btn-reset {
+            background-color: #e0e0e0;
+            color: #555;
+        }
+
+        .btn-submit {
+            background-color: #4A90E2; /* 悅目的藍色 */
+            color: white;
+        }
+
+        /* 結果顯示區域 */
+        #result-area {
+            margin-top: 40px;
+            border-top: 2px dashed #eee;
+            padding-top: 20px;
+        }
+
+        .round-card {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .round-title {
+            font-size: 1.1rem;
+            color: #4A90E2;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .info-summary {
+            font-size: 0.9rem;
+            color: #777;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        /* 名單列表 */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        /* 中籤者樣式 */
+        .status-success {
+            background-color: #e8f5e9; /* 淺綠底 */
+            color: #2e7d32; /* 深綠字 */
+            border-left: 5px solid #4caf50;
+            font-weight: bold;
+        }
+
+        /* 落選者樣式 */
+        .status-fail {
+            background-color: #f5f5f5; /* 淺灰底 */
+            color: #9e9e9e; /* 淺灰字 */
+            border-left: 5px solid #bdbdbd;
+        }
+
+        .rank {
+            margin-right: 10px;
+            min-width: 25px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>同事放假抽籤表格</h1>
+    
+    <div id="setup-form">
+        <div class="form-group">
+            <label for="date">選擇放假日期</label>
+            <input type="date" id="date">
+        </div>
+
+        <div class="form-group">
+            <label for="witness">見證人姓名</label>
+            <input type="text" id="witness" placeholder="輸入見證人姓名">
+        </div>
+
+        <div class="form-group">
+            <label for="quota">可放假人數 (名額)</label>
+            <input type="number" id="quota" value="5" min="1">
+        </div>
+
+        <div class="form-group">
+            <label for="rounds">抽籤次數 (模擬幾多輪)</label>
+            <input type="number" id="rounds" value="1" min="1" placeholder="例如：輸入 3 則顯示 3 次結果供選擇">
+            <div style="font-size: 0.8rem; color: #888; margin-top: 5px;">*輸入數字，系統會列出該數量的結果，方便你們約定「以第 X 次為準」。</div>
+        </div>
+
+        <div class="form-group">
+            <label for="names">抽籤名單 (每行一個人名)</label>
+            <textarea id="names" placeholder="在此輸入人名，每行一個...">A
+B
+C
+D
+E
+F
+G
+H</textarea>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-reset" onclick="resetForm()">重設</button>
+            <button class="btn-submit" onclick="startDraw()">準備抽籤</button>
+        </div>
+    </div>
+
+    <div id="result-area"></div>
+
+</div>
+
+<script>
+    // 設定今天的日期為預設值
+    document.getElementById('date').valueAsDate = new Date();
+
+    function startDraw() {
+        // 1. 獲取輸入值
+        const date = document.getElementById('date').value;
+        const witness = document.getElementById('witness').value.trim();
+        const quota = parseInt(document.getElementById('quota').value);
+        const rounds = parseInt(document.getElementById('rounds').value);
+        const namesText = document.getElementById('names').value;
+        
+        // 2. 處理名單 (將文字轉為陣列，去除空白行)
+        let nameList = namesText.split('\n').map(name => name.trim()).filter(name => name !== '');
+
+        // 3. 驗證輸入
+        if (nameList.length === 0) {
+            alert("請輸入抽籤名單！");
+            return;
+        }
+        if (isNaN(quota) || quota < 1) {
+            alert("請輸入正確的可放假人數！");
+            return;
+        }
+        if (isNaN(rounds) || rounds < 1) {
+            alert("請輸入抽籤次數！");
+            return;
+        }
+
+        const resultArea = document.getElementById('result-area');
+        resultArea.innerHTML = ''; // 清空舊結果
+
+        // 4. 循環執行抽籤 (根據要求的次數)
+        for (let i = 1; i <= rounds; i++) {
+            // 複製一份名單來打亂，以免影響原始數據
+            let currentList = [...nameList];
+            
+            // 使用 Fisher-Yates 洗牌算法進行隨機排序
+            shuffleArray(currentList);
+
+            // 5. 生成該輪的 HTML
+            let htmlContent = `
+                <div class="round-card">
+                    <div class="round-title">第 ${i} 次抽籤結果</div>
+                    <div class="info-summary">
+                        日期：${date || '未設定'} <br>
+                        見證人：${witness || '無'} <br>
+                        名額：${quota} 人 (共 ${nameList.length} 人參與)
+                    </div>
+            `;
+
+            // 6. 顯示排名
+            currentList.forEach((person, index) => {
+                const rank = index + 1;
+                const isWinner = rank <= quota;
+                // 判斷樣式：中籤 vs 落選
+                const className = isWinner ? 'status-success' : 'status-fail';
+                const statusText = isWinner ? '中籤 (可放假)' : '候補';
+
+                htmlContent += `
+                    <div class="list-item ${className}">
+                        <span><span class="rank">#${rank}</span> ${person}</span>
+                        <span style="font-size:0.8rem">${statusText}</span>
+                    </div>
+                `;
+            });
+
+            htmlContent += `</div>`;
+            resultArea.innerHTML += htmlContent;
+        }
+
+        // 自動捲動到結果區
+        resultArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 洗牌算法 (Fisher-Yates Shuffle) - 保證隨機公平
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function resetForm() {
+        if(confirm("確定要重設所有欄位嗎？")) {
+            document.getElementById('witness').value = '';
+            document.getElementById('quota').value = '5';
+            document.getElementById('rounds').value = '1';
+            // 名單重設為預設值
+            document.getElementById('names').value = "A\nB\nC\nD\nE\nF\nG\nH"; 
+            document.getElementById('result-area').innerHTML = '';
+            document.getElementById('date').valueAsDate = new Date();
+            window.scrollTo(0, 0);
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>畫鬼腳 (混色視覺版)</title>
+    <style>
+        /* --- 基礎設定 --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #2c3e50;
+            color: #333;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            width: 100%;
+            max-width: 1200px; 
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 1.8rem;
+            text-align: center;
+            color: #d35400;
+            font-weight: 800;
+        }
+
+        .security-badge {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #27ae60;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* --- 控制面板 --- */
+        .controls {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 0 auto 20px auto; 
+            border: 1px solid #bdc3c7;
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        .input-group { margin-bottom: 15px; }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: #2c3e50;
+        }
+
+        textarea, input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bdc3c7;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px; 
+            background: #fff;
+        }
+        
+        textarea:focus, input:focus { border-color: #3498db; outline: none; }
+        textarea { height: 80px; resize: vertical; }
+
+        .witness-box {
+            background: #fff5e6;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px dashed #e67e22;
+            margin-bottom: 20px;
+        }
+        .witness-row { display: flex; gap: 15px; flex-wrap: wrap; }
+        .witness-field { flex: 1; min-width: 140px; }
+
+        .btn-group { display: flex; gap: 12px; flex-direction: column; }
+        @media (min-width: 600px) { .btn-group { flex-direction: row; } }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button:active { transform: scale(0.98); }
+
+        .btn-gen { background-color: #2980b9; color: white; }
+        .btn-start { background-color: #c0392b; color: white; }
+        .btn-start:disabled { background-color: #95a5a6; cursor: not-allowed; }
+
+        /* --- 畫布區域 --- */
+        .canvas-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #34495e;
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas { display: block; background: #fff; }
+
+        #status-bar {
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+            color: #f39c12;
+            min-height: 1.4em;
+            font-size: 1.1em;
+            padding: 0 10px;
+        }
+
+        /* --- 遮罩 --- */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 2000;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .countdown-num {
+            font-size: min(25vw, 150px);
+            color: #f1c40f;
+            font-weight: bold;
+            animation: pulse 0.8s infinite;
+        }
+
+        #winner-content {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .winner-title { color: #fff; font-size: 1.5rem; margin-bottom: 15px; }
+        .winner-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #f1c40f;
+            text-shadow: 0 0 30px rgba(241, 196, 15, 0.6);
+            margin-bottom: 15px;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+        .witness-credit { color: #bdc3c7; font-size: 1rem; margin-bottom: 25px; font-style: italic; }
+        .btn-close {
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎨 畫鬼腳 (混色視覺版)</h1>
+    <div class="security-badge">
+        <span id="integrity-check">🛡️ 等待生成數據...</span>
+    </div>
+    
+    <div class="controls">
+        <div class="input-group">
+            <label>📝 參與者名單 (每行一個):</label>
+            <textarea id="namesInput" placeholder="A&#10;B&#10;C&#10;D&#10;E">A
+B
+C
+D
+E</textarea>
+        </div>
+        
+        <div class="input-group">
+            <label>🏆 幸運兒數量:</label>
+            <input type="number" id="winnerCount" value="2" min="1">
+        </div>
+
+        <div class="witness-box">
+            <label style="color: #d35400; margin-bottom:10px;">👀 見證人專區</label>
+            <div class="witness-row">
+                <div class="witness-field">
+                    <label>見證人姓名:</label>
+                    <input type="text" id="witnessName" placeholder="例如: 經理" value="">
+                </div>
+                <div class="witness-field">
+                    <label>額外增加鬼腳數:</label>
+                    <input type="number" id="witnessCount" value="0" min="0" placeholder="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-gen" onclick="initGame()">🔄 1. 生成抽籤圖 (系統自檢)</button>
+            <button class="btn-start" id="startBtn" onclick="startGame()" disabled>🚀 2. 開始大抽籤</button>
+        </div>
+    </div>
+
+    <div id="status-bar">準備好未？請生成圖表</div>
+
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+</div>
+
+<div id="overlay" class="overlay">
+    <div id="countdown-display" class="countdown-num">3</div>
+    <div id="winner-content">
+        <div class="winner-title">🎉 恭喜以下幸運兒！ 🎉</div>
+        <div class="winner-name" id="winner-name-text">???</div>
+        <div class="witness-credit" id="witness-credit-text"></div>
+        <button class="btn-close" onclick="closeOverlay()">關閉並查看完整路徑</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusBar = document.getElementById('status-bar');
+    const integrityBadge = document.getElementById('integrity-check');
+    const startBtn = document.getElementById('startBtn');
+    const overlay = document.getElementById('overlay');
+    const countdownDisplay = document.getElementById('countdown-display');
+    const winnerContent = document.getElementById('winner-content');
+    const winnerNameText = document.getElementById('winner-name-text');
+    const witnessCreditText = document.getElementById('witness-credit-text');
+    const canvasWrapper = document.querySelector('.canvas-wrapper');
+
+    // 參數
+    let participants = [];
+    let bridges = [];
+    let results = []; 
+    let currentWitnessName = "";
+    let columnWidth = 0;
+    const topMargin = 50;
+    const bottomMargin = 70; // 增加底部空間放結果
+    const height = 500; 
+    let isRunning = false;
+    let resizeTimeout;
+
+    // 顏色庫：選用較鮮豔且透明度高時好睇的顏色
+    const colors = ["#E74C3C", "#2ECC71", "#3498DB", "#9B59B6", "#F1C40F", "#1ABC9C", "#E67E22", "#FF0066"];
+
+    function initGame(isResize = false) {
+        if (isRunning) return;
+
+        const rawText = document.getElementById('namesInput').value;
+        participants = rawText.split('\n').map(s => s.trim()).filter(s => s !== "");
+        const winnerCountInput = parseInt(document.getElementById('winnerCount').value) || 1;
+        currentWitnessName = document.getElementById('witnessName').value.trim() || "神秘人";
+
+        if (participants.length < 2) {
+            if (!isResize) alert("最少要有 2 個人參與！");
+            return;
+        }
+
+        const containerWidth = canvasWrapper.clientWidth;
+        let idealWidth = containerWidth / participants.length;
+        const minColumnWidth = 60; 
+        columnWidth = (idealWidth < minColumnWidth) ? minColumnWidth : idealWidth;
+
+        canvas.width = Math.max(containerWidth, participants.length * columnWidth);
+        canvas.height = height + topMargin + bottomMargin;
+
+        if (!isResize) {
+            let isValid = false;
+            let attempts = 0;
+            
+            statusBar.textContent = "正在生成並檢測邏輯...";
+            
+            while (!isValid && attempts < 50) {
+                generateBridgesSafely();
+                generateResults(winnerCountInput);
+                isValid = checkIntegrity();
+                attempts++;
+            }
+
+            if (!isValid) {
+                alert("生成失敗：無法建立無衝突的路徑，請重試。");
+                return;
+            }
+
+            integrityBadge.innerHTML = "✅ 系統檢測通過：路徑無衝突";
+            statusBar.textContent = `圖表生成完畢！見證人：${currentWitnessName}`;
+            statusBar.style.color = "#2c3e50";
+            startBtn.disabled = false;
+            
+            if (window.innerWidth < 768) {
+                 setTimeout(() => { canvasWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+            }
+        }
+        drawStaticMap(); 
+    }
+
+    function generateBridgesSafely() {
+        bridges = [];
+        const baseCount = Math.floor(Math.random() * 21) + 30; 
+        const witnessCount = parseInt(document.getElementById('witnessCount').value) || 0;
+        const totalBridges = baseCount + witnessCount;
+        let safeLoop = 0;
+        while (bridges.length < totalBridges && safeLoop < 1000) {
+            safeLoop++;
+            let col = Math.floor(Math.random() * (participants.length - 1));
+            let y = Math.floor(Math.random() * (height - 30)) + 15; 
+            let conflict = bridges.some(b => {
+                let yDist = Math.abs(b.y - y);
+                if (b.col === col && yDist < 20) return true;
+                if (b.col === col - 1 && yDist < 20) return true;
+                if (b.col === col + 1 && yDist < 20) return true;
+                return false;
+            });
+            if (!conflict) bridges.push({ col, y });
+        }
+        bridges.sort((a, b) => a.y - b.y);
+    }
+
+    function generateResults(count) {
+        results = new Array(participants.length).fill("❌");
+        let assigned = 0;
+        let safeCount = Math.min(count, participants.length);
+        while (assigned < safeCount) {
+            let idx = Math.floor(Math.random() * participants.length);
+            if (results[idx] !== "🏆") {
+                results[idx] = "🏆";
+                assigned++;
+            }
+        }
+    }
+
+    function checkIntegrity() {
+        let destinations = new Set();
+        for (let i = 0; i < participants.length; i++) {
+            let logicCol = i;
+            let currentY = 0;
+            while(currentY < height) {
+                let nextBridge = null;
+                let dir = 0;
+                for (let b of bridges) {
+                    if (b.y > currentY) {
+                        if (b.col === logicCol) { nextBridge = b; dir = 1; break; }
+                        if (b.col === logicCol - 1) { nextBridge = b; dir = -1; break; }
+                    }
+                }
+                if (nextBridge) { logicCol += dir; currentY = nextBridge.y; } 
+                else { currentY = height + 999; }
+            }
+            if (destinations.has(logicCol)) return false;
+            destinations.add(logicCol);
+        }
+        return true; 
+    }
+
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+            if (!isRunning && participants.length > 0) initGame(true); 
+        }, 100);
+    });
+
+    function drawStaticMap() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 重置混合模式，確保底圖是清晰的
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1.0;
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#BDC3C7"; // 淺灰色底線，讓彩色線更突出
+
+        let xOffset = 0;
+        if (canvas.width > participants.length * columnWidth) {
+            xOffset = (canvas.width - participants.length * columnWidth) / 2;
+        }
+
+        for (let i = 0; i < participants.length; i++) {
+            let x = xOffset + i * columnWidth + columnWidth / 2;
+            
+            // 名字 (使用對應顏色的小圓點裝飾)
+            ctx.fillStyle = "#333";
+            ctx.font = "bold 15px Arial";
+            ctx.fillText(participants[i], x, 20);
+            
+            // 小顏色指示點
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath();
+            ctx.arc(x, 35, 4, 0, Math.PI*2);
+            ctx.fill();
+
+            // 直線
+            ctx.beginPath();
+            ctx.moveTo(x, topMargin);
+            ctx.lineTo(x, canvas.height - bottomMargin);
+            ctx.stroke();
+
+            // 底部問號
+            drawMysteryBox(x, "❓", null); // 初始沒有顏色
+        }
+
+        bridges.forEach(b => {
+            let x1 = xOffset + b.col * columnWidth + columnWidth / 2;
+            let x2 = xOffset + (b.col + 1) * columnWidth + columnWidth / 2;
+            let y = topMargin + b.y;
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+        });
+    }
+
+    // 繪製結果盒子 (新增 color 參數)
+    function drawMysteryBox(x, text, color) {
+        // 確保繪製結果時不被混合模式影響
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1.0;
+
+        let boxY = canvas.height - 35;
+        
+        // 清除區域
+        ctx.clearRect(x - 25, boxY - 25, 50, 50);
+
+        if (text === "❓") {
+            ctx.font = "bold 24px Arial";
+            ctx.fillStyle = "#95a5a6";
+            ctx.fillText("❓", x, boxY);
+        } else {
+            // 有結果時，畫一個帶顏色的框
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = color; // 使用玩家的顏色
+            ctx.beginPath();
+            ctx.roundRect(x - 20, boxY - 20, 40, 40, 8);
+            ctx.stroke();
+
+            // 填充文字
+            ctx.font = "bold 24px Arial";
+            ctx.fillStyle = color; // 使用玩家的顏色
+            ctx.fillText(text, x, boxY);
+        }
+        ctx.restore();
+    }
+
+    async function startGame() {
+        if (isRunning) return;
+        isRunning = true;
+        startBtn.disabled = true;
+
+        const totalWinnersNeeded = parseInt(document.getElementById('winnerCount').value) || 1;
+        let foundWinners = [];
+
+        overlay.style.display = 'flex';
+        countdownDisplay.style.display = 'block';
+        winnerContent.style.display = 'none';
+
+        for (let k = 3; k > 0; k--) {
+            countdownDisplay.textContent = k;
+            await new Promise(r => setTimeout(r, 800));
+        }
+        countdownDisplay.textContent = "GO!";
+        await new Promise(r => setTimeout(r, 500));
+        overlay.style.display = 'none';
+
+        let xOffset = 0;
+        if (canvas.width > participants.length * columnWidth) {
+            xOffset = (canvas.width - participants.length * columnWidth) / 2;
+        }
+
+        for (let i = 0; i < participants.length; i++) {
+            let color = colors[i % colors.length];
+            statusBar.textContent = `🎲 ${participants[i]} 出發中...`;
+            statusBar.style.color = color;
+
+            let endColIndex = await animatePath(i, color, xOffset);
+            
+            let finalRes = results[endColIndex];
+            let endX = xOffset + endColIndex * columnWidth + columnWidth / 2;
+            
+            // 這裡傳入 color，實現「首尾顏色一致」
+            drawMysteryBox(endX, finalRes, color);
+
+            if (finalRes === "🏆") {
+                foundWinners.push(participants[i]);
+            }
+            
+            if (foundWinners.length >= totalWinnersNeeded) break;
+            await new Promise(r => setTimeout(r, 200));
+        }
+        
+        showAllWinners(foundWinners);
+    }
+
+    function showAllWinners(winnersList) {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        let winnersString = winnersList.length === 0 ? "無人中獎" : winnersList.join(" , ");
+
+        setTimeout(() => {
+            overlay.style.display = 'flex';
+            countdownDisplay.style.display = 'none';
+            winnerContent.style.display = 'block';
+            winnerNameText.textContent = winnersString;
+            witnessCreditText.textContent = `公正見證人: ${currentWitnessName}`;
+            statusBar.textContent = `🎊 恭喜幸運兒: ${winnersString}！`;
+            statusBar.style.color = "#e74c3c";
+            isRunning = false;
+            startBtn.disabled = false;
+        }, 800);
+    }
+
+    function closeOverlay() { overlay.style.display = 'none'; }
+
+    function animatePath(startIndex, color, xOffset) {
+        return new Promise(resolve => {
+            let logicCol = startIndex;
+            let startX = xOffset + logicCol * columnWidth + columnWidth / 2;
+            let currentY = topMargin;
+            let path = [{x: startX, y: currentY}];
+            
+            // 計算路徑
+            while(currentY < height + topMargin) {
+                let nextBridge = null;
+                let dir = 0; 
+                let logicY = currentY - topMargin;
+
+                for (let b of bridges) {
+                    if (b.y > logicY) {
+                        if (b.col === logicCol) { nextBridge = b; dir = 1; break; }
+                        if (b.col === logicCol - 1) { nextBridge = b; dir = -1; break; }
+                    }
+                }
+
+                if (nextBridge) {
+                    let bridgeVisualY = topMargin + nextBridge.y;
+                    path.push({x: xOffset + logicCol * columnWidth + columnWidth / 2, y: bridgeVisualY});
+                    logicCol += dir;
+                    path.push({x: xOffset + logicCol * columnWidth + columnWidth / 2, y: bridgeVisualY});
+                    currentY = bridgeVisualY; 
+                } else {
+                    path.push({x: xOffset + logicCol * columnWidth + columnWidth / 2, y: canvas.height - bottomMargin});
+                    currentY = canvas.height + 999;
+                }
+            }
+
+            // 動畫與繪圖設定
+            let idx = 0;
+            let currPos = {...path[0]};
+            const speed = 4;
+            
+            // --- 核心修改：使用混合模式 ---
+            ctx.lineWidth = 6; // 線條加粗一點，看得更清楚
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = color;
+            
+            // 設定混合模式為 'multiply' (色彩增值)，實現墨水疊加效果
+            // 配合透明度，讓疊加的部分變深色，而不是被覆蓋
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.globalAlpha = 0.8; 
+
+            function step() {
+                if (idx >= path.length - 1) {
+                    resolve(logicCol); 
+                    return;
+                }
+                let target = path[idx+1];
+                let dx = target.x - currPos.x;
+                let dy = target.y - currPos.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+
+                if (dist <= speed) {
+                    ctx.beginPath(); ctx.moveTo(currPos.x, currPos.y); ctx.lineTo(target.x, target.y); ctx.stroke();
+                    currPos = {...target};
+                    idx++;
+                } else {
+                    let ratio = speed / dist;
+                    let nx = currPos.x + dx * ratio;
+                    let ny = currPos.y + dy * ratio;
+                    ctx.beginPath(); ctx.moveTo(currPos.x, currPos.y); ctx.lineTo(nx, ny); ctx.stroke();
+                    currPos.x = nx; currPos.y = ny;
+                }
+                requestAnimationFrame(step);
+            }
+            step();
+        });
+    }
+
+    initGame();
+</script>
+
+</body>
+</html>

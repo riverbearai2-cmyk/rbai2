@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>無敵幸運輪 - 特別版</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #4ecdc4;
+            --bg-color: #f7f9fc;
+            --text-color: #2d3436;
+            --button-color: #ff4757;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overscroll-behavior: none; 
+        }
+
+        h1 {
+            margin: 0 0 20px 0;
+            font-size: 1.5rem; /* 標題字體調整以適應長度 */
+            color: #333;
+            text-align: center;
+            font-weight: 800;
+            line-height: 1.4;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+        }
+
+        /* 指針基礎樣式 */
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            /* 預設黑色 */
+            border-top: 40px solid #000000; 
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+            transition: border-top-color 0.3s, filter 0.3s;
+        }
+
+        /* 金色指針樣式 (二選一觸發) */
+        .pointer.gold {
+            border-top-color: #FFD700; /* 金色 */
+            filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8)); /* 金色發光效果 */
+        }
+
+        .input-area {
+            width: 100%;
+            max-width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #636e72;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 16px;
+            resize: none;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        textarea:focus, input:focus {
+            border-color: var(--secondary-color);
+        }
+
+        /* 3D 旋轉按鈕 */
+        #spinBtn {
+            background: linear-gradient(135deg, var(--button-color), #ff6b81);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #c23616, 0 10px 10px rgba(0,0,0,0.1);
+            transition: all 0.1s;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            margin-top: 10px;
+            position: relative;
+            top: 0;
+            width: 100%;
+        }
+
+        #spinBtn:active, #spinBtn.active {
+            box-shadow: 0 0 0 #c23616, inset 0 2px 5px rgba(0,0,0,0.2);
+            top: 6px;
+            background: #e84118;
+        }
+
+        #spinBtn:disabled {
+            background: #b2bec3;
+            box-shadow: none;
+            cursor: not-allowed;
+            top: 0;
+        }
+
+        /* 重置按鈕 */
+        #resetBtn {
+            background: #dfe6e9;
+            color: #636e72;
+            border: none;
+            padding: 12px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+            margin-top: 5px;
+        }
+        #resetBtn:active {
+            background: #b2bec3;
+            transform: scale(0.98);
+        }
+
+        /* 獲獎彈窗 */
+        .winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .winner-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .winner-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+            transform: scale(0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid #333; 
+        }
+
+        .winner-modal.show .winner-content {
+            transform: scale(1);
+        }
+
+        .winner-text {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 15px 0;
+        }
+
+        .witness-text {
+            font-size: 0.9rem;
+            color: #636e72;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+        
+        .close-btn {
+            background: #333;
+            border: none;
+            color: white;
+            padding: 10px 30px;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        @media (min-width: 768px) {
+            .wheel-container { width: 400px; height: 400px; }
+            .input-area { max-width: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>無敵幸運論（特別適合二選一）</h1>
+
+    <div class="wheel-container">
+        <div id="pointerArrow" class="pointer"></div>
+        <canvas id="wheelCanvas" width="800" height="800"></canvas>
+    </div>
+
+    <div class="input-area">
+        <div>
+            <label for="namesInput">幸運兒名單 (每行一個):</label>
+            <textarea id="namesInput">A
+B</textarea>
+        </div>
+
+        <div>
+            <label for="witnessInput">見證人:</label>
+            <input type="text" id="witnessInput" placeholder="請輸入見證人姓名">
+        </div>
+        
+        <div>
+            <label for="durationInput">放手後滑行時間 (秒):</label>
+            <input type="number" id="durationInput" value="5" min="1" max="20" step="1">
+        </div>
+
+        <button id="spinBtn">按住不放 開始旋轉！</button>
+        <button id="resetBtn" onclick="resetGame()">↺ 重置設定</button>
+    </div>
+
+    <div id="winnerModal" class="winner-modal">
+        <div class="winner-content">
+            <h3>🎉 幸運兒是 🎉</h3>
+            <div id="winnerText" class="winner-text">---</div>
+            <div id="witnessResult" class="witness-text"></div>
+            <button class="close-btn" onclick="closeModal()">確認</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const namesInput = document.getElementById('namesInput');
+        const witnessInput = document.getElementById('witnessInput');
+        const durationInput = document.getElementById('durationInput');
+        const pointerArrow = document.getElementById('pointerArrow');
+        
+        let rawNames = [];
+        let displayNames = []; 
+        let displayColors = []; 
+        
+        let currentAngle = 0;
+        let arc = 0;
+        
+        // 物理變數
+        let speed = 0;
+        let maxSpeed = 0.8; 
+        let isHolding = false;
+        let isStopping = false;
+        let friction = 0.99;
+        
+        const rainbowColors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA502', 
+            '#A29BFE', '#FD79A8', '#55E6C1', '#FDCB6E'
+        ];
+
+        function init() {
+            namesInput.addEventListener('input', updateWheel);
+            
+            spinBtn.addEventListener('mousedown', startHolding);
+            spinBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startHolding(); });
+            
+            window.addEventListener('mouseup', stopHolding);
+            window.addEventListener('touchend', stopHolding);
+            
+            updateWheel();
+            animationLoop();
+        }
+
+        function resetGame() {
+            namesInput.value = "A\nB";
+            witnessInput.value = "";
+            durationInput.value = "5";
+            
+            speed = 0;
+            currentAngle = 0;
+            isHolding = false;
+            isStopping = false;
+            spinBtn.disabled = false;
+            spinBtn.innerText = "按住不放 開始旋轉！";
+            spinBtn.classList.remove('active');
+
+            updateWheel();
+        }
+
+        function updateWheel() {
+            const rawInput = namesInput.value;
+            rawNames = rawInput.split('\n').filter(name => name.trim() !== '');
+            if (rawNames.length === 0) rawNames = ['名單', '空白'];
+            
+            displayNames = [];
+            displayColors = [];
+
+            // 二選一邏輯判斷
+            if (rawNames.length === 2) {
+                // 金色指針
+                pointerArrow.classList.add('gold');
+
+                // 擴充至 18 格黑白對決
+                const totalSegments = 18;
+                for (let i = 0; i < totalSegments; i++) {
+                    displayNames.push(rawNames[i % 2]);
+                    if (i % 2 === 0) {
+                        displayColors.push('#2d3436'); // 黑
+                    } else {
+                        displayColors.push('#ffffff'); // 白
+                    }
+                }
+            } else {
+                // 普通模式：黑色指針、彩色
+                pointerArrow.classList.remove('gold');
+
+                displayNames = [...rawNames];
+                displayNames.forEach((name, i) => {
+                    displayColors.push(rainbowColors[i % rainbowColors.length]);
+                });
+            }
+            
+            arc = Math.PI * 2 / displayNames.length;
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 20;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 外框
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 10, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            
+            if (pointerArrow.classList.contains('gold')) {
+                ctx.strokeStyle = '#000000';
+            } else {
+                ctx.strokeStyle = '#333333';
+            }
+            
+            ctx.lineWidth = 15;
+            ctx.stroke();
+
+            displayNames.forEach((name, i) => {
+                const angle = currentAngle + i * arc;
+                const bgColor = displayColors[i];
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc);
+                ctx.fillStyle = bgColor;
+                ctx.fill();
+                ctx.stroke(); 
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                
+                if (bgColor === '#ffffff') {
+                    ctx.fillStyle = "#000000";
+                    ctx.shadowBlur = 0;
+                } else {
+                    ctx.fillStyle = "#ffffff";
+                    ctx.shadowColor = "rgba(0,0,0,0.5)"; 
+                    ctx.shadowBlur = 4;
+                }
+                
+                const fontSize = displayNames.length > 10 ? 28 : 36;
+                ctx.font = `bold ${fontSize}px sans-serif`;
+                
+                ctx.fillText(name, radius - 40, 10);
+                ctx.restore();
+            });
+        }
+
+        function startHolding() {
+            if (isStopping && speed > 0.01) return;
+            isHolding = true;
+            isStopping = false;
+            spinBtn.classList.add('active');
+            spinBtn.innerText = "轉動中... 放手即停";
+        }
+
+        function stopHolding() {
+            if (!isHolding) return;
+            isHolding = false;
+            isStopping = true;
+            spinBtn.classList.remove('active');
+            spinBtn.innerText = "減速中...";
+            spinBtn.disabled = true;
+
+            let duration = parseFloat(durationInput.value) || 5;
+            if(duration < 1) duration = 1;
+            friction = Math.pow(0.001, 1 / (duration * 60)); 
+        }
+
+        function animationLoop() {
+            if (isHolding) {
+                speed = speed + (maxSpeed - speed) * 0.05; 
+                speed += (Math.random() - 0.5) * 0.005;
+            } else if (isStopping) {
+                speed *= friction;
+                if (speed < 0.0005) {
+                    speed = 0;
+                    isStopping = false;
+                    spinBtn.disabled = false;
+                    spinBtn.innerText = "按住不放 開始旋轉！";
+                    showWinner();
+                }
+            }
+            currentAngle += speed;
+            drawWheel();
+            requestAnimationFrame(animationLoop);
+        }
+
+        function showWinner() {
+            const normalizedAngle = currentAngle % (Math.PI * 2);
+            let degrees = (normalizedAngle * 180 / Math.PI) + 90; 
+            let arcd = arc * 180 / Math.PI;
+            let index = Math.floor((360 - (degrees % 360)) / arcd);
+            
+            index = (displayNames.length + index) % displayNames.length;
+
+            const winner = displayNames[index];
+            const witness = witnessInput.value || "（無）";
+            
+            document.getElementById('winnerText').innerText = winner;
+            document.getElementById('witnessResult').innerText = "見證人: " + witness;
+            document.getElementById('winnerModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('winnerModal').classList.remove('show');
+        }
+
+        init();
+    </script>
+</body>
+</html>
